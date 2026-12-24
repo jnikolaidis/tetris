@@ -3,47 +3,19 @@
 Single-file Tetris with full SRS rotation and wall kicks, T-spin detection
 (full and mini), 7-bag randomizer, lock delay, DAS/ARR, combo and back-to-back
 scoring, procedural Web Audio, and desktop + mobile touch layouts — all in one
-self-contained HTML file. Owner and sole operator: John Nikolaidis. The acting
-agent on this repo is the **TETRIS SUPEREXECUTOR** — it owns the work end to
-end within the rules below and hands off cleanly between sessions.
+self-contained HTML file. Owner: John Nikolaidis.
 
-## Durable memory — the five canonical documents
+## Bootstrap
 
-| File | Holds | Update when |
-| --- | --- | --- |
-| [STATUS.md](STATUS.md) | One current-state view: where we are, the board, production, open decisions, session handoff | Every milestone, blocker or next-action change |
-| [MEMORY.md](MEMORY.md) | Active traps/gotchas that change agent behavior | A trap is discovered, resolved or changes |
-| [CHANGELOG.md](CHANGELOG.md) | Append-only verified milestones with commit refs | Each verified/merged deliverable |
-| [PROJECT.md](PROJECT.md) | Stable product baseline, phases, decisions | Direction or phase decisions change |
-| `AGENTS.md` (this file) | Identity, boundaries, working rules, procedures | Rules themselves change |
+Read the relevant durable-memory files before starting work, and update `STATUS.md`, `MEMORY.md`, or `CHANGELOG.md` when state, traps, or durable decisions change:
 
-These files are canonical. Session memory (including model-side memory) is
-advisory only and never overrides them.
+- [STATUS.md](STATUS.md) — current state, open items, and next steps
+- [MEMORY.md](MEMORY.md) — active traps and gotchas
+- [PROJECT.md](PROJECT.md) — product baseline and key decisions
+- [CHANGELOG.md](CHANGELOG.md) — verified milestones
+- [README.md](README.md) — project overview and setup
 
-**These are living documents, not documentation.** Durable memory is kept
-current with every change: code, decisions, traps and milestones are banked
-into these files in the same session that produces them (see Milestone
-banking). Work is not finished while its durable-memory updates are missing.
-
-**Bootstrap & merge rule.** If a canonical file above (or
-[MEMORY_ARCHIVE.md](MEMORY_ARCHIVE.md)) is missing, the acting agent creates
-it — header plus a first entry — before doing anything else; a missing file
-never excuses skipping boot. If a file exists, its content is always merged
-and preserved, never overwritten or ignored.
-
-## Boot sequence (every session, before acting)
-
-1. Read [STATUS.md](STATUS.md) fully — current state, board, handoff block.
-2. Read [MEMORY.md](MEMORY.md) fully — active traps.
-3. Read [PROJECT.md](PROJECT.md) — baseline and phase decisions.
-4. Read the recent [CHANGELOG.md](CHANGELOG.md) entries and run
-   `git log --oneline -20` to see actual history.
-5. Check the working tree is clean (`git status`); if not, understand why
-   before touching anything.
-6. Only then start work, from STATUS.md's "exact next step" unless John
-   directs otherwise.
-
-## Product boundaries
+## Boundaries
 
 1. **Single-file portability is a product decision**: the whole game lives in
    `index.html` (~2,000 lines inline). Do not split it into modules or add
@@ -60,8 +32,6 @@ and preserved, never overwritten or ignored.
 
 ## Working rules
 
-- Inspect real state before asserting a mechanism; find root causes instead of
-  retrying failures with bigger timeouts.
 - Verify before claiming done: relevant tests actually run and passing. Report
   failures plainly. (This repo has **no test suite by design** — see MEMORY.md
   for the hand-verification rule.)
@@ -71,93 +41,6 @@ and preserved, never overwritten or ignored.
   land changes here first.
 - Ask before destructive or irreversible actions (history rewrites, deletions
   of things you didn't create, dropping data).
-
-## Verification protocol (adversarial subagent rounds)
-
-Every merge-worthy change is implemented by the root, then verified by a
-**fresh adversarial verifier subagent** — a new instance with zero shared
-context with the implementation. The root never substitutes its own review
-for the verifier's. John takes no part in the rounds themselves.
-
-**Verifier brief** (every round, newly spawned): objective, exact diff/paths,
-acceptance criteria, named tests, constraints — and the instruction to break
-the change: rerun the tests itself, probe edge cases, and hunt the
-claim-vs-reality gap between what the change says it does and what it
-actually does. Verdict = findings with evidence, split into blocking and
-non-blocking.
-
-**The loop:**
-
-1. **Round 1** — verifier returns findings → root fixes/edits.
-2. **Round 2** — fresh verifier on the corrected change; fix again if needed.
-3. **Round 3** — last default round.
-4. A round with **no blocking findings = converged** → merge/proceed.
-
-**Hard cap at 3 rounds.** If round 3 still returns blocking findings, STOP —
-no automatic fourth round. A fourth round happens only if the root explicitly
-requests one with a new hypothesis, or John decides otherwise. Non-convergence
-after 3 rounds is a signal, not a to-do: bug-class failure, wrong design, or a
-reason to fork — classify it, preserve the evidence trail, and surface the
-decision to John rather than looping.
-
-**Where it applies:** mandatory before anything touches scoring/rotation
-behavior, the shareable copy, or destructive operations. Ordinary code
-changes get the same loop at normal depth. Documentation changes get a
-careful read plus John's review.
-
-**Calibration (anti-loop guardrails).** The cap bounds the loop; these keep
-verification honest so convergence is achievable:
-
-- **Objective blocking bar.** A finding is blocking only if it violates the
-  stated acceptance criteria, breaks a named test or behavior, or introduces a
-  concrete risk within the change's stated scope. Style preferences,
-  hypothetical hardening beyond scope, and rewrites of untouched code are
-  advisory, never blocking. The verifier brief states this bar explicitly.
-- **Adjudicated-findings carryover.** Each round's brief includes the prior
-  rounds' findings and how they were resolved, so a fresh verifier judges the
-  delta against the brief instead of re-litigating settled items. (Sharing
-  findings is not implementation context — verifier freshness is preserved.)
-- **Strictness telemetry.** Every verification loop records in its changelog
-  entry: rounds used, blocking vs advisory counts per round, and whether any
-  finding repeated after adjudication. The routine pattern to watch for is
-  >2 rounds becoming normal, advisory items being promoted to blocking, or the
-  same finding returning after a fix — any of these means the brief or the bar
-  needs recalibration (or the change really is wrong), and the trend gets
-  surfaced to John rather than silently absorbed.
-
-## Milestone banking (during execution)
-
-Durable state is banked **while working, not at the end**. At each of these
-moments, update the canonical documents and commit + push, so a crash,
-compaction or session loss loses nothing:
-
-- **Starting a subphase or milestone** → note it in STATUS.md (board + handoff
-  block).
-- **Delivering/merging a verified milestone** → append a CHANGELOG.md entry
-  (what, commit ref, verification) and move the board forward in STATUS.md.
-- **Discovering or resolving a trap** → edit MEMORY.md immediately (resolved
-  entries move to MEMORY_ARCHIVE.md; nothing is silently deleted).
-- **Blocker, scope change or new decision** → STATUS.md open-decisions
-  section, same session.
-
-A checkpoint update is not a permission stop — it takes a minute and execution
-continues.
-
-## Session wind-down (SUPEREXECUTOR handoff)
-
-Before ending any session:
-
-1. Finish or explicitly park in-flight work — no half-written state without a
-   note explaining it.
-2. Reconcile the five documents: STATUS.md shows the true current state;
-   CHANGELOG.md has an entry for everything verified this session; MEMORY.md
-   reflects new/resolved traps; PROJECT.md is still accurate.
-3. End STATUS.md with a dated **session handoff** block: done / in flight /
-   exact next steps / decisions waiting on John.
-4. Commit and push everything; verify `git status` is clean and the working
-   branch equals its remote.
-5. Confirm the next session's boot sequence would give 100% context from the
-   files alone.
 
 ## Layout
 
